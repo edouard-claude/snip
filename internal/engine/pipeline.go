@@ -4,12 +4,13 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/edouard-claude/snip/internal/config"
 	"github.com/edouard-claude/snip/internal/filter"
 	"github.com/edouard-claude/snip/internal/hook"
+	"github.com/edouard-claude/snip/internal/pipeline"
+	"github.com/edouard-claude/snip/internal/resolve"
 	"github.com/edouard-claude/snip/internal/tee"
 	"github.com/edouard-claude/snip/internal/tracking"
 	"github.com/edouard-claude/snip/internal/utils"
@@ -290,79 +291,16 @@ func (p *Pipeline) isBypassed(command string) bool {
 	return false
 }
 
-// matchFilter resolves the filter for command and args. The global options a
-// command accepts before its subcommand (git -C <dir> status) are split off
-// first, so the subcommand match sees the subcommand rather than the option
-// (issue #201): leading holds them, for the caller to replay in front of the
-// subcommand at execution time, and rest is args without them.
+// matchFilter resolves the filter for command and args (see resolve.Match for
+// the global-option handling).
 func (p *Pipeline) matchFilter(command string, args []string) (f *filter.Filter, leading, rest []string) {
-	leading, rest = filter.SplitGlobalFlags(command, args)
-	subcommand, filterArgs := splitFirstArg(rest)
-	return p.Registry.Match(command, subcommand, filterArgs), leading, rest
+	return resolve.Match(p.Registry, command, args)
 }
 
-// splitFirstArg returns the first arg (the subcommand) and the remaining args.
-// Both are empty for a no-argument command.
-func splitFirstArg(args []string) (first string, rest []string) {
-	if len(args) > 0 {
-		return args[0], args[1:]
-	}
-	return "", nil
-}
-
-// unwrapTransparent detects a transparent runner prefix (e.g. "uv run") at the
-// head of command+args and locates the inner command so its filter applies
-// while the full wrapper still executes. It returns the inner command token,
-// the inner command's own args, and the runner tokens within args that precede
-// the inner command (e.g. ["run", "--python", "3.12"]). ok is false when no
-// prefix matches or the first non-flag token is not a known snip command — fail
-// closed, mirroring the hook's LocateInner so an argument is never mistaken for
-// the inner command.
+// unwrapTransparent detects a transparent runner prefix (see
+// resolve.UnwrapTransparent).
 func (p *Pipeline) unwrapTransparent(command string, args []string) (inner string, innerArgs, runnerArgs []string, ok bool) {
-	full := make([]string, 0, len(args)+1)
-	full = append(full, command)
-	full = append(full, args...)
-
-	for _, tp := range p.TransparentPrefixes {
-		pre := strings.Fields(tp.Prefix)
-		if len(pre) == 0 || len(full) <= len(pre) || !prefixMatches(full, pre) {
-			continue
-		}
-		for i := len(pre); i < len(full); i++ {
-			t := full[i]
-			if strings.HasPrefix(t, "-") {
-				if !tp.SkipFlags {
-					break // flag before the inner command: fail closed for this prefix
-				}
-				if tp.ValueFlags[t] && !strings.Contains(t, "=") {
-					i++ // value-taking flag also consumes the next token
-				}
-				continue
-			}
-			// HasAnyFilterForCommand base-normalizes the token, so a path- or
-			// ./-qualified inner command still matches its filter.
-			if p.Registry.HasAnyFilterForCommand(t) {
-				// full[0] is command, so the args index is i-1.
-				return t, full[i+1:], args[:i-1], true
-			}
-			break // first non-flag token is not a known command: fail closed
-		}
-	}
-	return "", nil, nil, false
-}
-
-// prefixMatches reports whether full begins with the prefix tokens, comparing
-// the leading runner by base name so /usr/bin/uv still matches the "uv" prefix.
-func prefixMatches(full, pre []string) bool {
-	if filepath.Base(full[0]) != pre[0] {
-		return false
-	}
-	for i := 1; i < len(pre); i++ {
-		if full[i] != pre[i] {
-			return false
-		}
-	}
-	return true
+	return resolve.UnwrapTransparent(p.Registry, p.TransparentPrefixes, command, args)
 }
 
 // passthroughUnfiltered runs a no-filter command via plain Passthrough (the
@@ -447,39 +385,7 @@ func (p *Pipeline) isFilterEnabled(name string) bool {
 
 // ApplyPipeline executes filter actions sequentially.
 func ApplyPipeline(f *filter.Filter, input string) (string, error) {
-	lines := strings.Split(input, "\n")
-	// Remove trailing empty line from split
-	if len(lines) > 0 && lines[len(lines)-1] == "" {
-		lines = lines[:len(lines)-1]
-	}
-	// Strip CR from CRLF line endings so anchors like $ and patterns like \.\.?$
-	// behave correctly when the wrapped tool emits Windows-style line endings
-	// (e.g. cygwin's ls.exe under cmd.exe).
-	for i, l := range lines {
-		if len(l) > 0 && l[len(l)-1] == '\r' {
-			lines[i] = l[:len(l)-1]
-		}
-	}
-
-	result := filter.ActionResult{
-		Lines:    lines,
-		Metadata: make(map[string]any),
-	}
-
-	for i, action := range f.Pipeline {
-		fn, ok := filter.GetAction(action.ActionName)
-		if !ok {
-			return "", fmt.Errorf("unknown action %q at pipeline[%d]", action.ActionName, i)
-		}
-
-		var err error
-		result, err = fn(result, action.Params)
-		if err != nil {
-			return "", fmt.Errorf("pipeline[%d] %s: %w", i, action.ActionName, err)
-		}
-	}
-
-	return strings.Join(result.Lines, "\n") + "\n", nil
+	return pipeline.Apply(f, input)
 }
 
 // applyOverride modifies a filter's pipeline actions based on project config

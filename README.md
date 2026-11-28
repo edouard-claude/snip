@@ -653,6 +653,28 @@ transparent_prefixes = ["docker exec mycontainer", "direnv exec ."]
 
 Detection is fail-closed: the first non-flag token after the prefix must be a known snip command, otherwise the command passes through untouched. A runner executing an unknown program (e.g. `uv run bash -c ...`) is never rewritten and never auto-allowed, preserving snip's confirmation-prompt guarantee.
 
+## As a Library (Go)
+
+snip can filter output you capture yourself instead of proxying the command. Two packages, both **experimental** (they may change in a minor release until v1 — pin the module version if that matters):
+
+| Package | What it does |
+|---|---|
+| `pkg/filter` | Parse YAML filters, merge user directories, resolve which filter applies to a command line |
+| `pkg/engine` | Run a filter's pipeline over a string |
+
+```go
+filters, err := filter.LoadAll(snip.EmbeddedFilters, []string{dir}) // embedded + your dirs, merged by name
+f, ok := filter.Lookup(filters, "git", []string{"-C", "../repo", "status"})
+if !ok {
+	// no filter: use the raw output
+}
+out, err := engine.Apply(f, rawStdout)
+```
+
+`Lookup` resolves exactly as the binary does — transparent runner prefixes (`uv run pytest` resolves to the pytest filter) and global options before the subcommand (`git -C <dir> status` resolves to git-status). Pass `filter.LookupWithPrefixes` for the extra prefixes your config would declare. `engine.Apply` is the pipeline only: no process is started, nothing is printed, nothing is tracked, and the CLI's "the filter emptied the output, so print the raw text" fallback is yours to apply (issue #85).
+
+Not covered: config files (overrides, global limits, bypass, per-filter enable), `npm run <script>` resolution (it reads `package.json` from the working directory), trust-store enforcement beyond `LoadAll`'s own check, and `snip.Run`'s CLI semantics — `snip.Run(os.Args)` remains the way to embed the whole binary.
+
 ## Design
 
 - **Startup < 10ms** — snip intercepts every shell command; latency is critical
