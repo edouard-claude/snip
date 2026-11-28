@@ -350,7 +350,7 @@ func TestRunNoArgs(t *testing.T) {
 	r, w, _ := os.Pipe()
 	os.Stdout = w
 
-	exitCode := Run(nil)
+	exitCode := Run(nil, nil)
 
 	_ = w.Close()
 	var buf bytes.Buffer
@@ -370,7 +370,7 @@ func TestRunRequireAll(t *testing.T) {
 	tmpDir := t.TempDir()
 	testutil.SetHome(t, tmpDir)
 
-	exitCode := Run([]string{"--require-all"})
+	exitCode := Run([]string{"--require-all"}, nil)
 	if exitCode != 0 {
 		t.Errorf("expected exit 0 for --require-all when loading succeeds, got %d", exitCode)
 	}

@@ -2,6 +2,7 @@ package verify
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 	"sort"
 	"strings"
@@ -30,9 +31,10 @@ type Summary struct {
 	UntestdFilters []string // filters with no tests
 }
 
-// Run executes the verify command with the given args.
+// Run executes the verify command with the given args. fsys is the embedded
+// filter set (nil loads none), threaded down from the main package.
 // Returns 0 on success, 1 on failure.
-func Run(args []string) int {
+func Run(args []string, fsys fs.FS) int {
 	requireAll := false
 	for _, arg := range args {
 		if arg == "--require-all" {
@@ -45,7 +47,7 @@ func Run(args []string) int {
 		cfg = config.DefaultConfig()
 	}
 
-	filters, err := filter.LoadAll(cfg.Filters.Dirs())
+	filters, err := filter.LoadAll(fsys, cfg.Filters.Dirs())
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "snip verify: load filters: %v\n", err)
 		return 1

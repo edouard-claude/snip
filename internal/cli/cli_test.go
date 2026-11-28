@@ -143,35 +143,35 @@ func TestUnproxyableCommands(t *testing.T) {
 }
 
 func TestRunSubcommandMissingSeparator(t *testing.T) {
-	code := Run([]string{"snip", "run", "git", "log"})
+	code := Run([]string{"snip", "run", "git", "log"}, nil)
 	if code != 1 {
 		t.Errorf("Run(run without --) = %d, want 1", code)
 	}
 }
 
 func TestRunSubcommandEmptyAfterSeparator(t *testing.T) {
-	code := Run([]string{"snip", "run", "--"})
+	code := Run([]string{"snip", "run", "--"}, nil)
 	if code != 1 {
 		t.Errorf("Run(run --) = %d, want 1", code)
 	}
 }
 
 func TestRunSubcommandRejectsUnproxyable(t *testing.T) {
-	code := Run([]string{"snip", "run", "--", "cd", "/tmp"})
+	code := Run([]string{"snip", "run", "--", "cd", "/tmp"}, nil)
 	if code != 1 {
 		t.Errorf("Run(run -- cd) = %d, want 1", code)
 	}
 }
 
 func TestRunSubcommandRejectsArgsBeforeSeparator(t *testing.T) {
-	code := Run([]string{"snip", "run", "foo", "--", "bar"})
+	code := Run([]string{"snip", "run", "foo", "--", "bar"}, nil)
 	if code != 1 {
 		t.Errorf("Run(run foo -- bar) = %d, want 1", code)
 	}
 }
 
 func TestRunGlobalHelpBeforeSeparator(t *testing.T) {
-	code := Run([]string{"snip", "run", "--help", "--", "foo", "bar"})
+	code := Run([]string{"snip", "run", "--help", "--", "foo", "bar"}, nil)
 	if code != 0 {
 		t.Errorf("Run(run --help -- foo bar) = %d, want 0", code)
 	}
@@ -189,28 +189,28 @@ func TestRunSubcommandWithFlags(t *testing.T) {
 }
 
 func TestCheckMissingSeparator(t *testing.T) {
-	code := Run([]string{"snip", "check", "git", "log"})
+	code := Run([]string{"snip", "check", "git", "log"}, nil)
 	if code != 1 {
 		t.Errorf("Run(check without --) = %d, want 1", code)
 	}
 }
 
 func TestCheckEmptyAfterSeparator(t *testing.T) {
-	code := Run([]string{"snip", "check", "--"})
+	code := Run([]string{"snip", "check", "--"}, nil)
 	if code != 1 {
 		t.Errorf("Run(check --) = %d, want 1", code)
 	}
 }
 
 func TestCheckRejectsArgsBeforeSeparator(t *testing.T) {
-	code := Run([]string{"snip", "check", "foo", "--", "bar"})
+	code := Run([]string{"snip", "check", "foo", "--", "bar"}, nil)
 	if code != 1 {
 		t.Errorf("expected exit code 1, got %d", code)
 	}
 }
 
 func TestProxyAcceptsSeparator(t *testing.T) {
-	code := Run([]string{"snip", "proxy", "--", "true"})
+	code := Run([]string{"snip", "proxy", "--", "true"}, nil)
 	if code != 0 {
 		t.Errorf("Run(proxy -- true) = %d, want 0", code)
 	}
@@ -218,7 +218,7 @@ func TestProxyAcceptsSeparator(t *testing.T) {
 
 func TestProxyPreservesExitCodeWithSeparator(t *testing.T) {
 	// Distinctive exit code: 1 would collide with snip's own error return.
-	code := Run([]string{"snip", "proxy", "--", "sh", "-c", "exit 3"})
+	code := Run([]string{"snip", "proxy", "--", "sh", "-c", "exit 3"}, nil)
 	if code != 3 {
 		t.Errorf("Run(proxy -- sh -c 'exit 3') = %d, want 3", code)
 	}
@@ -227,7 +227,7 @@ func TestProxyPreservesExitCodeWithSeparator(t *testing.T) {
 func TestProxyEmptyAfterSeparator(t *testing.T) {
 	var code int
 	stderr := captureStderr(func() {
-		code = Run([]string{"snip", "proxy", "--"})
+		code = Run([]string{"snip", "proxy", "--"}, nil)
 	})
 	if code != 1 {
 		t.Errorf("Run(proxy --) = %d, want 1", code)
@@ -238,7 +238,7 @@ func TestProxyEmptyAfterSeparator(t *testing.T) {
 }
 
 func TestProxyWithoutSeparator(t *testing.T) {
-	code := Run([]string{"snip", "proxy", "true"})
+	code := Run([]string{"snip", "proxy", "true"}, nil)
 	if code != 0 {
 		t.Errorf("Run(proxy true) = %d, want 0", code)
 	}
@@ -246,7 +246,7 @@ func TestProxyWithoutSeparator(t *testing.T) {
 
 func TestProxyKeepsNonLeadingSeparator(t *testing.T) {
 	// Only a leading "--" is stripped; a later one belongs to the child.
-	code := Run([]string{"snip", "proxy", "sh", "-c", `test "$1" = "--"`, "_", "--"})
+	code := Run([]string{"snip", "proxy", "sh", "-c", `test "$1" = "--"`, "_", "--"}, nil)
 	if code != 0 {
 		t.Errorf("Run(proxy sh -c 'test $1 = --' _ --) = %d, want 0", code)
 	}
@@ -266,7 +266,7 @@ func TestCheckNoFilter(t *testing.T) {
 	old := os.Stdout
 	r, w, _ := os.Pipe()
 	os.Stdout = w
-	code := Run([]string{"snip", "check", "--", "ls", "-la"})
+	code := Run([]string{"snip", "check", "--", "ls", "-la"}, nil)
 	_ = w.Close()
 	os.Stdout = old
 	if _, err := buf.ReadFrom(r); err != nil {
@@ -316,7 +316,7 @@ on_error: "passthrough"
 	old := os.Stdout
 	r, w, _ := os.Pipe()
 	os.Stdout = w
-	code := Run([]string{"snip", "check", "--", "git", "log", "--pretty"})
+	code := Run([]string{"snip", "check", "--", "git", "log", "--pretty"}, nil)
 	_ = w.Close()
 	os.Stdout = old
 	if _, err := buf.ReadFrom(r); err != nil {
@@ -366,7 +366,7 @@ on_error: "passthrough"
 	old := os.Stdout
 	r, w, _ := os.Pipe()
 	os.Stdout = w
-	code := Run([]string{"snip", "check", "--", "git", "log"})
+	code := Run([]string{"snip", "check", "--", "git", "log"}, nil)
 	_ = w.Close()
 	os.Stdout = old
 	if _, err := buf.ReadFrom(r); err != nil {
@@ -515,7 +515,7 @@ on_error: "passthrough"
 	old := os.Stdout
 	r, w, _ := os.Pipe()
 	os.Stdout = w
-	code := Run([]string{"snip", "check", "--", "docker", "build", "-t", "app", "."})
+	code := Run([]string{"snip", "check", "--", "docker", "build", "-t", "app", "."}, nil)
 	_ = w.Close()
 	os.Stdout = old
 	var buf bytes.Buffer
@@ -561,7 +561,7 @@ on_error: "passthrough"
 	old := os.Stdout
 	r, w, _ := os.Pipe()
 	os.Stdout = w
-	code := Run([]string{"snip", "check", "--", "go", "test", "-json"})
+	code := Run([]string{"snip", "check", "--", "go", "test", "-json"}, nil)
 	_ = w.Close()
 	os.Stdout = old
 	if _, err := buf.ReadFrom(r); err != nil {
@@ -606,7 +606,7 @@ on_error: "passthrough"
 	old := os.Stdout
 	r, w, _ := os.Pipe()
 	os.Stdout = w
-	code := Run([]string{"snip", "check", "--", "go", "test", "-v"})
+	code := Run([]string{"snip", "check", "--", "go", "test", "-v"}, nil)
 	_ = w.Close()
 	os.Stdout = old
 	if _, err := buf.ReadFrom(r); err != nil {
@@ -634,7 +634,7 @@ func TestCheckBareCommandNoFilter(t *testing.T) {
 	old := os.Stdout
 	r, w, _ := os.Pipe()
 	os.Stdout = w
-	code := Run([]string{"snip", "check", "--", "git"})
+	code := Run([]string{"snip", "check", "--", "git"}, nil)
 	_ = w.Close()
 	os.Stdout = old
 	var buf bytes.Buffer
@@ -686,7 +686,7 @@ git-log = true
 	old := os.Stdout
 	r, w, _ := os.Pipe()
 	os.Stdout = w
-	code := Run([]string{"snip", "check", "--", "git", "log"})
+	code := Run([]string{"snip", "check", "--", "git", "log"}, nil)
 	_ = w.Close()
 	os.Stdout = old
 	var buf bytes.Buffer
@@ -745,7 +745,7 @@ git-log = false
 	old := os.Stdout
 	r, w, _ := os.Pipe()
 	os.Stdout = w
-	code := Run([]string{"snip", "check", "--", "git", "log"})
+	code := Run([]string{"snip", "check", "--", "git", "log"}, nil)
 	_ = w.Close()
 	os.Stdout = old
 	if _, err := buf.ReadFrom(r); err != nil {
@@ -794,7 +794,7 @@ func TestCheckAndRunUnproxyableFormatConsistent(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			output := captureStderr(func() {
-				code := Run(tt.args)
+				code := Run(tt.args, nil)
 				if code != 1 {
 					t.Errorf("expected exit code 1, got %d", code)
 				}
@@ -810,7 +810,7 @@ func TestRunSubcommandRejectsArgsBeforeSeparatorErrorMessage(t *testing.T) {
 	old := os.Stderr
 	r, w, _ := os.Pipe()
 	os.Stderr = w
-	code := Run([]string{"snip", "run", "-v", "--", "git", "log"})
+	code := Run([]string{"snip", "run", "-v", "--", "git", "log"}, nil)
 	_ = w.Close()
 	os.Stderr = old
 	var buf bytes.Buffer
@@ -831,7 +831,7 @@ func TestCheckSubcommandRejectsArgsBeforeSeparatorErrorMessage(t *testing.T) {
 	old := os.Stderr
 	r, w, _ := os.Pipe()
 	os.Stderr = w
-	code := Run([]string{"snip", "check", "-v", "--", "git", "log"})
+	code := Run([]string{"snip", "check", "-v", "--", "git", "log"}, nil)
 	_ = w.Close()
 	os.Stderr = old
 	var buf bytes.Buffer
@@ -849,14 +849,14 @@ func TestCheckSubcommandRejectsArgsBeforeSeparatorErrorMessage(t *testing.T) {
 }
 
 func TestRunSubcommandNoArgs(t *testing.T) {
-	code := Run([]string{"snip", "run"})
+	code := Run([]string{"snip", "run"}, nil)
 	if code != 1 {
 		t.Errorf("Run(run with no args) = %d, want 1", code)
 	}
 }
 
 func TestCheckSubcommandNoArgs(t *testing.T) {
-	code := Run([]string{"snip", "check"})
+	code := Run([]string{"snip", "check"}, nil)
 	if code != 1 {
 		t.Errorf("Run(check with no args) = %d, want 1", code)
 	}
@@ -964,7 +964,7 @@ func TestCheckSubcommandPreservesDoubleDash(t *testing.T) {
 }
 
 func TestRunCommandHelpAfterSeparator(t *testing.T) {
-	code := Run([]string{"snip", "run", "--", "git", "--help"})
+	code := Run([]string{"snip", "run", "--", "git", "--help"}, nil)
 	if code != 0 {
 		t.Errorf("Run(run -- git --help) = %d, want 0", code)
 	}
@@ -1034,7 +1034,7 @@ commands = ["terraform"]
 	old := os.Stdout
 	r, w, _ := os.Pipe()
 	os.Stdout = w
-	code := Run([]string{"snip", "config"})
+	code := Run([]string{"snip", "config"}, nil)
 	_ = w.Close()
 	os.Stdout = old
 	if _, err := buf.ReadFrom(r); err != nil {
@@ -1192,7 +1192,7 @@ pipeline:
 	old := os.Stdout
 	r, w, _ := os.Pipe()
 	os.Stdout = w
-	code := Run([]string{"snip", "check", "--", "git", "-C", "../repo", "status"})
+	code := Run([]string{"snip", "check", "--", "git", "-C", "../repo", "status"}, nil)
 	_ = w.Close()
 	os.Stdout = old
 	if _, err := buf.ReadFrom(r); err != nil {

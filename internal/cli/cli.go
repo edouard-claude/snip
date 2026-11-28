@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 	"sort"
 	"strings"
@@ -28,8 +29,10 @@ import (
 // version is set at build time via -ldflags "-X ...". Do not reassign.
 var version = "dev"
 
-// Run is the main entry point. Returns exit code.
-func Run(args []string) int {
+// Run is the main entry point. Returns exit code. fsys supplies the embedded
+// filter set (nil loads none): go:embed cannot reach an internal package, so
+// the root package embeds filters/*.yaml and hands it down here.
+func Run(args []string, fsys fs.FS) int {
 	if len(args) < 2 {
 		printUsage()
 		return 0
@@ -67,21 +70,21 @@ func Run(args []string) int {
 	switch command {
 	case "hook":
 		if len(cmdArgs) > 0 && cmdArgs[0] == "codex" {
-			return runHookCodex()
+			return runHookCodex(fsys)
 		}
 		if len(cmdArgs) > 0 && cmdArgs[0] == "pi" {
-			return runHookPi()
+			return runHookPi(fsys)
 		}
 		if len(cmdArgs) > 0 && cmdArgs[0] == "copilot" {
-			return runHookCopilot()
+			return runHookCopilot(fsys)
 		}
 		if len(cmdArgs) > 0 && cmdArgs[0] == "grok" {
-			return runHookGrok()
+			return runHookGrok(fsys)
 		}
 		if len(cmdArgs) > 0 && cmdArgs[0] == "antigravity" {
-			return runHookAntigravity()
+			return runHookAntigravity(fsys)
 		}
-		return runHook()
+		return runHook(fsys)
 
 	case "hook-audit":
 		if err := hookaudit.Run(cmdArgs); err != nil {
@@ -145,7 +148,7 @@ func Run(args []string) int {
 		return runConfigCmd()
 
 	case "discover":
-		if err := discover.Run(cmdArgs); err != nil {
+		if err := discover.Run(cmdArgs, fsys); err != nil {
 			display.PrintError(err.Error())
 			return 1
 		}
@@ -159,7 +162,7 @@ func Run(args []string) int {
 		return 0
 
 	case "verify":
-		return verify.Run(cmdArgs)
+		return verify.Run(cmdArgs, fsys)
 
 	case "inspect":
 		return inspect.Run(cmdArgs)
@@ -180,7 +183,7 @@ func Run(args []string) int {
 			display.PrintError(fmt.Sprintf("%s cannot be proxied (%s)", targetCmd, reason))
 			return 1
 		}
-		return runPipeline(targetCmd, targetArgs, flags)
+		return runPipeline(targetCmd, targetArgs, flags, fsys)
 
 	case "check":
 		targetCmd, targetArgs, errMsg := parseSeparatorArgs(cmdArgs, "check")
@@ -192,7 +195,7 @@ func Run(args []string) int {
 			display.PrintError(fmt.Sprintf("%s cannot be proxied (%s)", targetCmd, reason))
 			return 1
 		}
-		return runCheck(targetCmd, targetArgs, flags)
+		return runCheck(targetCmd, targetArgs, flags, fsys)
 
 	case "proxy":
 		// Direct passthrough without filtering. The "--" separator is
@@ -209,7 +212,7 @@ func Run(args []string) int {
 	}
 
 	// Filter pipeline
-	return runPipeline(command, cmdArgs, flags)
+	return runPipeline(command, cmdArgs, flags, fsys)
 }
 
 func parseSeparatorArgs(args []string, cmdName string) (string, []string, string) {
@@ -235,8 +238,8 @@ func parseSeparatorArgs(args []string, cmdName string) (string, []string, string
 
 // runHook handles the "snip hook" subcommand for Claude Code PreToolUse.
 // Always returns 0 (graceful degradation).
-func runHook() int {
-	snipBin, commands, prefixes, ok := loadHookContext()
+func runHook(fsys fs.FS) int {
+	snipBin, commands, prefixes, ok := loadHookContext(fsys)
 	if !ok {
 		return 0
 	}
@@ -248,8 +251,8 @@ func runHook() int {
 // Fully attestable commands are rewritten through updatedInput and allowed;
 // mixed or unverifiable commands pass through unchanged. Always returns 0
 // (graceful degradation).
-func runHookCodex() int {
-	snipBin, commands, prefixes, ok := loadHookContext()
+func runHookCodex(fsys fs.FS) int {
+	snipBin, commands, prefixes, ok := loadHookContext(fsys)
 	if !ok {
 		return 0
 	}
@@ -261,8 +264,8 @@ func runHookCodex() int {
 // runtime hook system is provided by the @hsingjui/pi-hooks extension,
 // which mirrors Claude Code's hookSpecificOutput format. Always returns 0
 // (graceful degradation).
-func runHookPi() int {
-	snipBin, commands, prefixes, ok := loadHookContext()
+func runHookPi(fsys fs.FS) int {
+	snipBin, commands, prefixes, ok := loadHookContext(fsys)
 	if !ok {
 		return 0
 	}
@@ -277,8 +280,8 @@ func runHookPi() int {
 // (rewrite in updatedInput) for the VS Code object shape, or a flat object whose
 // rewrite lives in modifiedArgs for the Copilot CLI shape.
 // Always returns 0 (graceful degradation).
-func runHookCopilot() int {
-	snipBin, commands, prefixes, ok := loadHookContext()
+func runHookCopilot(fsys fs.FS) int {
+	snipBin, commands, prefixes, ok := loadHookContext(fsys)
 	if !ok {
 		return 0
 	}
@@ -295,8 +298,8 @@ const grokDenyExitCode = 2
 // a deny + suggested rewrite; the deny only takes effect with exit code 2.
 // Every other path returns 0 (graceful degradation: Grok Build hooks are
 // fail-open, so the command runs unfiltered).
-func runHookGrok() int {
-	snipBin, commands, prefixes, ok := loadHookContext()
+func runHookGrok(fsys fs.FS) int {
+	snipBin, commands, prefixes, ok := loadHookContext(fsys)
 	if !ok {
 		return 0
 	}
@@ -309,8 +312,8 @@ func runHookGrok() int {
 
 // runHookAntigravity handles the "snip hook" subcommand for Antigravity PreToolUse.
 // Always returns 0 (graceful degradation).
-func runHookAntigravity() int {
-	snipBin, commands, prefixes, ok := loadHookContext()
+func runHookAntigravity(fsys fs.FS) int {
+	snipBin, commands, prefixes, ok := loadHookContext(fsys)
 	if !ok {
 		return 0
 	}
@@ -320,7 +323,7 @@ func runHookAntigravity() int {
 
 // loadHookContext resolves the snip binary path and loads the filter
 // registry. Returns ok=false on any failure so callers can exit 0 silently.
-func loadHookContext() (snipBin string, commands []string, prefixes []hook.TransparentPrefix, ok bool) {
+func loadHookContext(fsys fs.FS) (snipBin string, commands []string, prefixes []hook.TransparentPrefix, ok bool) {
 	bin, err := os.Executable()
 	if err != nil {
 		return "", nil, nil, false
@@ -342,7 +345,7 @@ func loadHookContext() (snipBin string, commands []string, prefixes []hook.Trans
 		cfg = config.DefaultConfig()
 	}
 
-	filters, err := filter.LoadAll(cfg.Filters.Dirs())
+	filters, err := filter.LoadAll(fsys, cfg.Filters.Dirs())
 	if err != nil {
 		return "", nil, nil, false
 	}
@@ -352,7 +355,7 @@ func loadHookContext() (snipBin string, commands []string, prefixes []hook.Trans
 	return bin, registry.Commands(), prefixes, true
 }
 
-func runPipeline(command string, args []string, flags Flags) int {
+func runPipeline(command string, args []string, flags Flags, fsys fs.FS) int {
 	cfg, err := config.Load()
 	if err != nil {
 		if flags.Verbose > 0 {
@@ -373,7 +376,7 @@ func runPipeline(command string, args []string, flags Flags) int {
 	}
 
 	// Merged dirs so plugin-shipped filters load too (plugin < user by name).
-	filters, err := filter.LoadAll(projectCfg.Filters.Dirs())
+	filters, err := filter.LoadAll(fsys, projectCfg.Filters.Dirs())
 	if err != nil {
 		display.PrintError(fmt.Sprintf("load filters: %v", err))
 		return 1
@@ -412,7 +415,7 @@ func runPipeline(command string, args []string, flags Flags) int {
 	return pipeline.Run(command, args)
 }
 
-func runCheck(command string, args []string, flags Flags) int {
+func runCheck(command string, args []string, flags Flags, fsys fs.FS) int {
 	cfg, err := config.Load()
 	if err != nil {
 		if flags.Verbose > 0 {
@@ -421,7 +424,7 @@ func runCheck(command string, args []string, flags Flags) int {
 		cfg = config.DefaultConfig()
 	}
 
-	filters, err := filter.LoadAll(cfg.Filters.Dirs())
+	filters, err := filter.LoadAll(fsys, cfg.Filters.Dirs())
 	if err != nil {
 		display.PrintError(fmt.Sprintf("load filters: %v", err))
 		return 1
