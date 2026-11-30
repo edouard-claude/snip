@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	snip "github.com/edouard-claude/snip"
+	"github.com/edouard-claude/snip/filters"
 	"github.com/edouard-claude/snip/pkg/filter"
 )
 
@@ -13,36 +13,36 @@ import (
 // program would.
 func embedded(t *testing.T) []filter.Filter {
 	t.Helper()
-	filters, err := filter.LoadEmbedded(snip.EmbeddedFilters)
+	set, err := filter.LoadEmbedded(filters.FS)
 	if err != nil {
 		t.Fatalf("LoadEmbedded: %v", err)
 	}
-	if len(filters) == 0 {
+	if len(set) == 0 {
 		t.Fatal("LoadEmbedded returned no filters")
 	}
-	return filters
+	return set
 }
 
-func names(filters []filter.Filter) []string {
-	out := make([]string, 0, len(filters))
-	for _, f := range filters {
+func names(set []filter.Filter) []string {
+	out := make([]string, 0, len(set))
+	for _, f := range set {
 		out = append(out, f.Name)
 	}
 	return out
 }
 
 func TestLoadEmbedded(t *testing.T) {
-	filters := embedded(t)
+	set := embedded(t)
 	for _, want := range []string{"git-log", "git-status", "pytest"} {
 		found := false
-		for _, f := range filters {
+		for _, f := range set {
 			if f.Name == want {
 				found = true
 				break
 			}
 		}
 		if !found {
-			t.Errorf("embedded set has no %q filter (has %v)", want, names(filters))
+			t.Errorf("embedded set has no %q filter (has %v)", want, names(set))
 		}
 	}
 }
@@ -51,12 +51,12 @@ func TestLoadEmbedded(t *testing.T) {
 // error, so a caller with no embedded set (a test, a CLI without the go:embed
 // of the root package) can pass nil through.
 func TestLoadEmbeddedNil(t *testing.T) {
-	filters, err := filter.LoadEmbedded(nil)
+	set, err := filter.LoadEmbedded(nil)
 	if err != nil {
 		t.Fatalf("LoadEmbedded(nil): %v", err)
 	}
-	if filters != nil {
-		t.Fatalf("LoadEmbedded(nil) = %v, want nil", filters)
+	if set != nil {
+		t.Fatalf("LoadEmbedded(nil) = %v, want nil", set)
 	}
 }
 
@@ -71,30 +71,30 @@ pipeline:
     n: 5
 `)
 
-	filters, err := filter.LoadUserFilters(dir)
+	set, err := filter.LoadUserFilters(dir)
 	if err != nil {
 		t.Fatalf("LoadUserFilters: %v", err)
 	}
-	if len(filters) != 1 || filters[0].Name != "test-min" {
-		t.Fatalf("LoadUserFilters = %v, want one filter named test-min", names(filters))
+	if len(set) != 1 || set[0].Name != "test-min" {
+		t.Fatalf("LoadUserFilters = %v, want one filter named test-min", names(set))
 	}
-	if filters[0].Match.Command != "testmin" {
-		t.Errorf("match.command = %q, want testmin", filters[0].Match.Command)
+	if set[0].Match.Command != "testmin" {
+		t.Errorf("match.command = %q, want testmin", set[0].Match.Command)
 	}
 }
 
 func TestLoadUserFiltersMissingDir(t *testing.T) {
-	filters, err := filter.LoadUserFilters(filepath.Join(t.TempDir(), "absent"))
+	set, err := filter.LoadUserFilters(filepath.Join(t.TempDir(), "absent"))
 	if err != nil {
 		t.Fatalf("LoadUserFilters(missing): %v", err)
 	}
-	if filters != nil {
-		t.Fatalf("LoadUserFilters(missing) = %v, want nil", filters)
+	if set != nil {
+		t.Fatalf("LoadUserFilters(missing) = %v, want nil", set)
 	}
 }
 
 func TestLookup(t *testing.T) {
-	filters := embedded(t)
+	set := embedded(t)
 	tests := []struct {
 		name    string
 		command string
@@ -144,7 +144,7 @@ func TestLookup(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			f, ok := filter.Lookup(filters, tt.command, tt.args)
+			f, ok := filter.Lookup(set, tt.command, tt.args)
 			if tt.want == "" {
 				if ok {
 					t.Fatalf("Lookup(%q %v) = %q, want no match", tt.command, tt.args, f.Name)
@@ -165,23 +165,26 @@ func TestLookup(t *testing.T) {
 // table: a prefix snip does not ship, supplied by the caller as config's
 // transparent_prefixes would.
 func TestLookupWithPrefixes(t *testing.T) {
-	filters := embedded(t)
+	set := embedded(t)
 	prefixes := []string{"docker exec ctr"}
 
-	f, ok := filter.LookupWithPrefixes(filters, prefixes, "docker", []string{"exec", "ctr", "git", "status"})
+	f, ok := filter.LookupWithPrefixes(set, prefixes, "docker", []string{"exec", "ctr", "git", "status"})
 	if !ok || f.Name != "git-status" {
 		t.Fatalf("LookupWithPrefixes(docker exec ctr git status) = %v, %v, want git-status", f, ok)
 	}
 
 	// The same command line without the prefix is a docker invocation snip has
 	// no filter for.
-	if f, ok := filter.Lookup(filters, "docker", []string{"exec", "ctr", "git", "status"}); ok {
+	if f, ok := filter.Lookup(set, "docker", []string{"exec", "ctr", "git", "status"}); ok {
 		t.Fatalf("Lookup(docker exec ctr git status) = %q, want no match", f.Name)
 	}
 }
 
 func writeFilter(t *testing.T, dir, name, body string) {
 	t.Helper()
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatalf("mkdir %s: %v", dir, err)
+	}
 	if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
 		t.Fatalf("write %s: %v", name, err)
 	}

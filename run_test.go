@@ -6,6 +6,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/edouard-claude/snip/internal/testutil"
 )
 
 // TestRun_VersionFlag is a smoke test verifying that Run forwards to cli.Run,
@@ -27,7 +29,13 @@ func TestRun_NoArgs(t *testing.T) {
 // TestRun_EmbeddedFilters checks that Run passes EmbeddedFilters down: the
 // filter for a built-in command must resolve, which can only happen if the
 // embedded YAML reached the registry.
+//
+// The home directory is a temp dir so the machine's own config cannot decide
+// the answer: a ~/.config/snip/config.toml that disables git-log, or a filter of
+// that name in ~/.config/snip/filters, would otherwise change the output.
 func TestRun_EmbeddedFilters(t *testing.T) {
+	testutil.SetHome(t, t.TempDir())
+
 	out := captureStdout(t, func() {
 		if code := Run([]string{"snip", "check", "--", "git", "log"}); code != 0 {
 			t.Errorf("Run(check git log) = %d, want 0", code)
