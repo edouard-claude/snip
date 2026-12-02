@@ -493,7 +493,7 @@ func TestRunWithSessionData(t *testing.T) {
 		`{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","name":"Bash","input":{"command":"cat file.txt"}}]},"timestamp":"2026-04-01T10:02:00.000Z"}`,
 	})
 
-	err := Run(nil)
+	err := Run(nil, nil)
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
@@ -514,7 +514,7 @@ func TestRunWithSince(t *testing.T) {
 		`{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","name":"Bash","input":{"command":"git status"}}]},"timestamp":"2026-04-01T10:00:00.000Z"}`,
 	})
 
-	err := Run([]string{"--since", "30"})
+	err := Run([]string{"--since", "30"}, nil)
 	if err != nil {
 		t.Fatalf("Run --since: %v", err)
 	}

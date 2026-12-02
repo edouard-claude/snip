@@ -168,7 +168,7 @@ on_error: "passthrough"
 	}
 
 	store := trustAllFiles(t, dir)
-	filters, err := LoadAllWithStore([]string{dir}, store)
+	filters, err := LoadAllWithStore(nil, []string{dir}, store)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -230,7 +230,7 @@ on_error: "passthrough"
 	}
 
 	store := trustAllFiles(t, dir1, dir2)
-	filters, err := LoadAllWithStore([]string{dir1, dir2}, store)
+	filters, err := LoadAllWithStore(nil, []string{dir1, dir2}, store)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -263,11 +263,11 @@ on_error: "passthrough"
 }
 
 func TestLoadAllEmptyDirs(t *testing.T) {
-	filters, err := LoadAll(nil)
+	filters, err := LoadAll(nil, nil)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	// Should not error even with no directories (EmbeddedFS is nil in tests)
+	// Should not error even with no directories (no embedded FS in this test)
 	_ = filters
 }
 
@@ -290,7 +290,7 @@ on_error: "passthrough"
 
 	// Use an empty trust store: file should be skipped
 	store := make(trust.Store)
-	filters, err := LoadAllWithStore([]string{dir}, store)
+	filters, err := LoadAllWithStore(nil, []string{dir}, store)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -328,7 +328,7 @@ on_error: "passthrough"
 		t.Fatal(err)
 	}
 
-	filters, err := LoadAllWithStore([]string{dir}, store)
+	filters, err := LoadAllWithStore(nil, []string{dir}, store)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

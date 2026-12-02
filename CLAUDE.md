@@ -35,6 +35,7 @@ internal/
   tee/                  # Raw output recovery on failure
   utils/                # Truncate, StripANSI, EstimateTokens, LazyRegex
 tests/fixtures/         # Test fixtures for integration tests
+pkg/                   # Public library API (experimental): filter (load, lookup), engine (apply)
 ```
 
 ## Architecture

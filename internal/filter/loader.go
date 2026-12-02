@@ -1,8 +1,8 @@
 package filter
 
 import (
-	"embed"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,22 +15,21 @@ func isYAMLFile(name string) bool {
 	return strings.HasSuffix(name, ".yaml") || strings.HasSuffix(name, ".yml")
 }
 
-// EmbeddedFS is set by the main package to provide embedded filter files.
-// This avoids go:embed constraints on internal packages.
-var EmbeddedFS *embed.FS
-
-// LoadEmbedded loads all embedded YAML filter files.
-func LoadEmbedded() ([]Filter, error) {
-	if EmbeddedFS == nil {
+// LoadEmbedded loads all YAML filter files from fsys, which the caller supplies
+// because go:embed cannot reach an internal package: the main package embeds
+// filters/*.yaml and hands the filesystem down (see the root package's
+// EmbeddedFilters). A nil fsys loads nothing.
+func LoadEmbedded(fsys fs.FS) ([]Filter, error) {
+	if fsys == nil {
 		return nil, nil
 	}
 
 	// Try "filters" subdir first (when embedded from root), then "." (flat)
 	dir := "filters"
-	entries, err := EmbeddedFS.ReadDir(dir)
+	entries, err := fs.ReadDir(fsys, dir)
 	if err != nil {
 		dir = "."
-		entries, err = EmbeddedFS.ReadDir(dir)
+		entries, err = fs.ReadDir(fsys, dir)
 		if err != nil {
 			return nil, nil
 		}
@@ -45,7 +44,7 @@ func LoadEmbedded() ([]Filter, error) {
 		if dir != "." {
 			path = dir + "/" + entry.Name()
 		}
-		data, err := EmbeddedFS.ReadFile(path)
+		data, err := fs.ReadFile(fsys, path)
 		if err != nil {
 			return nil, fmt.Errorf("read embedded filter %s: %w", entry.Name(), err)
 		}
@@ -122,19 +121,19 @@ func LoadUserFiltersTrusted(dir string, store trust.Store) ([]Filter, error) {
 	return filters, nil
 }
 
-// LoadAll loads filters from multiple user directories and embedded filters,
-// merging by name. Later directories override earlier ones; all user filters
-// override embedded filters. Project-local directories (not under
-// ~/.config/snip/) are checked against the trust store loaded from disk.
-func LoadAll(userDirs []string) ([]Filter, error) {
-	return LoadAllWithStore(userDirs, nil)
+// LoadAll loads filters from fsys and multiple user directories, merging by
+// name. Later directories override earlier ones; all user filters override
+// embedded filters. Project-local directories (not under ~/.config/snip/) are
+// checked against the trust store loaded from disk.
+func LoadAll(fsys fs.FS, userDirs []string) ([]Filter, error) {
+	return LoadAllWithStore(fsys, userDirs, nil)
 }
 
 // LoadAllWithStore loads filters like LoadAll but accepts an explicit trust
 // store. If store is nil, the trust store is loaded from disk on first use.
 // Pass a non-nil (possibly empty) store to skip disk I/O (useful for tests).
-func LoadAllWithStore(userDirs []string, store trust.Store) ([]Filter, error) {
-	embedded, err := LoadEmbedded()
+func LoadAllWithStore(fsys fs.FS, userDirs []string, store trust.Store) ([]Filter, error) {
+	embedded, err := LoadEmbedded(fsys)
 	if err != nil {
 		return nil, err
 	}

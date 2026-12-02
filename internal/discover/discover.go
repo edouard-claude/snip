@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -61,8 +62,9 @@ type Options struct {
 	Since int // days
 }
 
-// Run executes the discover command with the given CLI args.
-func Run(args []string) error {
+// Run executes the discover command with the given CLI args. fsys is the
+// embedded filter set (nil loads none), threaded down from the main package.
+func Run(args []string, fsys fs.FS) error {
 	opts := parseArgs(args)
 
 	cfg, err := config.Load()
@@ -70,7 +72,7 @@ func Run(args []string) error {
 		cfg = config.DefaultConfig()
 	}
 
-	filters, err := filter.LoadAll(cfg.Filters.Dirs())
+	filters, err := filter.LoadAll(fsys, cfg.Filters.Dirs())
 	if err != nil {
 		return fmt.Errorf("load filters: %w", err)
 	}

@@ -653,6 +653,39 @@ transparent_prefixes = ["docker exec mycontainer", "direnv exec ."]
 
 Detection is fail-closed: the first non-flag token after the prefix must be a known snip command, otherwise the command passes through untouched. A runner executing an unknown program (e.g. `uv run bash -c ...`) is never rewritten and never auto-allowed, preserving snip's confirmation-prompt guarantee.
 
+## As a Library (Go)
+
+snip can filter output you capture yourself instead of proxying the command. Three packages, all **experimental** (they may change in a minor release until v1 — pin the module version if that matters):
+
+| Package | What it does |
+|---|---|
+| `pkg/filter` | Parse YAML filters, merge user directories, resolve which filter applies to a command line |
+| `pkg/engine` | Run a filter's pipeline over a string |
+| `filters` | The built-in set, embedded as `filters.FS` — import this, not the root package |
+
+```go
+import (
+	"github.com/edouard-claude/snip/filters"
+	"github.com/edouard-claude/snip/pkg/engine"
+	"github.com/edouard-claude/snip/pkg/filter"
+)
+
+all, err := filter.LoadAll(filters.FS, []string{dir}) // built-in set + your dirs, merged by name
+f, ok := filter.Lookup(all, "git", []string{"-C", "../repo", "status"})
+if !ok {
+	// no filter: use the raw output
+}
+out, err := engine.Apply(f, rawStdout)
+```
+
+`Lookup` resolves exactly as the binary does — transparent runner prefixes (`uv run pytest` resolves to the pytest filter) and global options before the subcommand (`git -C <dir> status` resolves to git-status). Pass `filter.LookupWithPrefixes` for the extra prefixes your config would declare. `engine.Apply` is the pipeline only: no process is started, nothing is printed, nothing is tracked, and the CLI's "the filter emptied the output, so print the raw text" fallback is yours to apply (issue #85).
+
+**Arguments are yours to supply.** A filter is written for the output the CLI arranges, and the CLI arranges part of it by injecting flags: `git-status` injects `--porcelain`, `pytest` injects `--tb=line -q`. This library injects nothing. Read `Filter.Inject` for the arguments the CLI would add and run the command with them yourself, or `engine.Apply` sees a shape its pipeline was not written for. There is a matching consequence worth knowing: `git-status` matches `git status` but *not* `git status --porcelain` — its `exclude_flags` read the explicit flag as "the user wants the machine format, pass it through" — so resolve the filter from the command line as typed.
+
+**Dependencies.** `filters` + `pkg/filter` + `pkg/engine` link the standard library and `go.yaml.in/yaml/v3`: 130 packages, no SQLite. The root `snip` package — and therefore `snip.EmbeddedFilters`, which only re-exports `filters.FS` — embeds the CLI, so the same program would link 213 packages, 16 of them `modernc.org/*` for the tracker. That is why the filter set lives in its own package.
+
+Not covered: config files (overrides, global limits, bypass, per-filter enable), `npm run <script>` resolution (it reads `package.json` from the working directory), trust-store enforcement beyond `LoadAll`'s own check, and `snip.Run`'s CLI semantics — `snip.Run(os.Args)` remains the way to embed the whole binary.
+
 ## Design
 
 - **Startup < 10ms** — snip intercepts every shell command; latency is critical
