@@ -1,6 +1,6 @@
 name: "gh-pr"
 version: 1
-description: "Condensed gh pr output: PR list/view summary"
+description: "Condensed gh pr output: PR list/view summary (checks has its own filter)"
 
 match:
   command: "gh"
@@ -8,7 +8,9 @@ match:
   # `gh pr diff` emits a unified diff, not a PR list. Condensing it (head + "...
   # more PRs") truncates the diff and breaks review/comparison flows, so let it
   # pass through untouched. See issue #87.
-  exclude_flags: ["diff"]
+  # `gh pr checks` emits a check table, not a PR list: its rows are handled by
+  # gh-pr-checks.yaml, which never hides a failing check.
+  exclude_flags: ["diff", "checks"]
 
 pipeline:
   - action: "strip_ansi"
@@ -18,6 +20,6 @@ pipeline:
     max: 120
   - action: "head"
     n: 30
-    overflow_msg: "... more PRs"
+    overflow_msg: "... output cut by snip (gh-pr) - rerun with `snip proxy --` for the full output"
 
 on_error: "passthrough"

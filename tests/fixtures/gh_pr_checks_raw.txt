@@ -1,0 +1,32 @@
+Advisory merge policy	pass	6s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569986133/job/152632601525	
+Build from source (macos-latest)	pass	2m16s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985981/job/152632604270	
+Build from source (ubuntu-24.04-arm)	pass	1m14s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985981/job/152632603427	
+Build from source (ubuntu-latest)	pass	1m31s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985981/job/152632603679	
+Build from source (windows-latest)	pass	5m21s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985981/job/152632603160	
+Cargo Deny (licenses, bans, advisories)	pass	40s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985977/job/152632601832	
+ClusterFuzzLite (PR short run)	pass	3m42s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569986041/job/152632601712	
+CodeQL	pass	5s	https://github.com/hffgzktbcc-blip/ounce-core/runs/152635672050	
+CodeQL (Rust)	pass	3m58s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985977/job/152632600728	
+Decode oracle (exarmo-aarch64 vs ounce-core)	pass	1m27s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985959/job/152632603079	
+Legal guardrails	pass	6s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985978/job/152632602742	
+Lint (clippy, warnings are errors)	pass	48s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985978/job/152633359200	
+Linux ARM64 ELF matrix	pass	6m46s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985959/job/152632603943	
+Minimum supported Rust (1.89, default features)	pass	32s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985978/job/152633358781	
+Native execution (ubuntu-24.04-arm)	pass	1m11s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985978/job/152633358940	
+Packaged crate (native-jit, nce)	pass	22s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985978/job/152633358696	
+Real workloads differential (ubuntu-24.04-arm)	pass	6m24s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985874/job/152632600322	
+Release binary (macos-latest)	pass	11s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985981/job/152632603517	
+Release binary (ubuntu-24.04-arm)	pass	8s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985981/job/152632603827	
+Release binary (ubuntu-latest)	pass	9s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985981/job/152632602565	
+Release binary (windows-latest)	pass	21s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985981/job/152632603226	
+Release notice packaging (ubuntu-latest)	pass	19s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985978/job/152632603352	
+Runtime (ubuntu-latest)	pass	1m8s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985978/job/152633359027	
+Static Linux ELF (ubuntu-latest, LZ4 xxHash cJSON zlib)	pass	3m25s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985959/job/152632604172	
+Test (ubuntu-latest)	pass	2s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985978/job/152636155928	
+Test (windows-latest)	pass	2s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985978/job/152636155884	
+Tier-4 native code (ubuntu-24.04-arm)	pass	2m38s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985978/job/152633358858	
+Workflow and evidence tooling	pass	1m18s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985978/job/152632602733	
+changes	pass	7s	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985978/job/152632602673	
+Instruction fuzzer (Apple Silicon)	skipping	0	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985959/job/152632606524	
+On-demand ${{ inputs.target }} (${{ matrix.os }})	skipping	0	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985959/job/152632606364	
+Published known-answer checks (ubuntu-24.04-arm)	skipping	0	https://github.com/hffgzktbcc-blip/ounce-core/actions/runs/49569985978/job/152632605301	
