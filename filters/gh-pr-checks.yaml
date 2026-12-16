@@ -1,0 +1,33 @@
+name: "gh-pr-checks"
+version: 1
+description: "gh pr checks: every failing/pending/skipping check kept, passing rows collapsed into a count"
+
+match:
+  command: "gh"
+  subcommand: "pr"
+  require_flags: ["checks"]
+  # --json/--jq/--template print machine-readable output; --watch streams a live
+  # table; --web opens a browser. None of them is the plain one-shot table.
+  exclude_flags: ["--json", "--watch", "--web", "--interval", "--jq", "--template"]
+
+pipeline:
+  - action: "strip_ansi"
+  - action: "remove_lines"
+    pattern: "^\\s*$"
+  - action: "truncate_lines"
+    max: 120
+  # Count every state first (rows are NAME<TAB>STATE<TAB>DURATION<TAB>URL), then
+  # keep only rows that need attention plus the count line. A passing row is
+  # noise; a failing one is the reason the command was run, so it is never cut.
+  - action: "aggregate"
+    append: true
+    patterns:
+      passed: "\tpass\t"
+      failed: "\tfail\t"
+      pending: "\tpending\t"
+      skipped: "\tskipping\t"
+    format: "checks: {{.passed}} passed, {{.failed}} failed, {{.pending}} pending, {{.skipped}} skipped (passing rows hidden - full table: snip proxy -- gh pr checks)"
+  - action: "keep_lines"
+    pattern: "\t(fail|pending|skipping)\t|^checks: "
+
+on_error: "passthrough"

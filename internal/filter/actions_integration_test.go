@@ -482,3 +482,40 @@ pipeline:
 		t.Error("expected error for unknown action, but ParseFilter accepted it")
 	}
 }
+
+func TestGhPrChecksKeepsFailures(t *testing.T) {
+	fixture := loadFixture(t, "gh_pr_checks_raw.txt")
+	f := loadFilter(t, "gh-pr-checks.yaml")
+
+	// No live failing check table was available to capture, so the failing row
+	// is appended here: gh pr checks prints NAME<TAB>STATE<TAB>DURATION<TAB>URL.
+	failingRow := "Native execution (ubuntu-24.04-arm)\tfail\t2m\thttps://example.invalid/run"
+	input := fixture + failingRow + "\n"
+
+	filtered, err := applyPipeline(f, input)
+	if err != nil {
+		t.Fatalf("apply pipeline: %v", err)
+	}
+
+	if !strings.Contains(filtered, failingRow) {
+		t.Errorf("failing check was dropped from output:\n%s", filtered)
+	}
+	if !strings.Contains(filtered, "1 failed") {
+		t.Errorf("summary does not report the failing check:\n%s", filtered)
+	}
+	if strings.Contains(filtered, "\tpass\t") {
+		t.Errorf("passing rows should be collapsed into the count, not kept:\n%s", filtered)
+	}
+	// Rows are longer than truncate_lines' 120-char cap, so only the leading
+	// NAME<TAB>STATE part is guaranteed to survive; the URL may be shortened.
+	for _, line := range strings.Split(fixture, "\n") {
+		parts := strings.SplitN(line, "\t", 3)
+		if len(parts) == 3 && parts[1] == "skipping" && !strings.Contains(filtered, parts[0]+"\tskipping\t") {
+			t.Errorf("skipping row was dropped: %q", line)
+		}
+	}
+	if len(strings.Split(filtered, "\n")) >= len(strings.Split(input, "\n")) {
+		t.Errorf("filtered output (%d lines) is not shorter than input (%d lines)",
+			len(strings.Split(filtered, "\n")), len(strings.Split(input, "\n")))
+	}
+}
