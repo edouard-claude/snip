@@ -243,8 +243,8 @@ func showByCommand(tracker *tracking.Tracker, limit int, noTruncate bool) error 
 	maxCmd := cmdColWidth(TerminalWidth(), 36)
 	for _, s := range stats {
 		cmd := s.Command
-		if !noTruncate && len(cmd) > maxCmd {
-			cmd = cmd[:maxCmd-3] + "..."
+		if !noTruncate {
+			cmd = utils.Truncate(cmd, maxCmd)
 		}
 		bar := ColorBar(s.SavedTokens, maxSaved, 12)
 		rows = append(rows, []string{
@@ -302,8 +302,8 @@ func showUnfilteredCommands(tracker *tracking.Tracker, limit int, noTruncate boo
 	maxCmd := cmdColWidth(TerminalWidth(), 41)
 	for _, s := range stats {
 		cmd := s.Command
-		if !noTruncate && len(cmd) > maxCmd {
-			cmd = cmd[:maxCmd-3] + "..."
+		if !noTruncate {
+			cmd = utils.Truncate(cmd, maxCmd)
 		}
 		rows = append(rows, []string{
 			cmd,
@@ -486,8 +486,8 @@ func showHistory(tracker *tracking.Tracker, n int, noTruncate bool) error {
 	maxCmd := cmdColWidth(TerminalWidth(), 32)
 	for _, r := range records {
 		cmd := r.OriginalCmd
-		if !noTruncate && len(cmd) > maxCmd {
-			cmd = cmd[:maxCmd-3] + "..."
+		if !noTruncate {
+			cmd = utils.Truncate(cmd, maxCmd)
 		}
 		rows = append(rows, []string{
 			cmd,
