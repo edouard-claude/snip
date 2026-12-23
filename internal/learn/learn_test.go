@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/edouard-claude/snip/internal/testutil"
 )
@@ -294,6 +295,24 @@ func TestTruncateOutput(t *testing.T) {
 	got := truncateOutput(long, 20)
 	if got != strings.Repeat("x", 20)+"..." {
 		t.Errorf("truncateOutput() = %q, want %q", got, strings.Repeat("x", 20)+"...")
+	}
+}
+
+func TestTruncationKeepsRunesWhole(t *testing.T) {
+	long := strings.Repeat("é", 100)
+	cases := map[string]string{
+		"truncateOutput":       truncateOutput(long, 21),
+		"summarizeError":       summarizeError("Error: " + long),
+		"summarizeError/first": summarizeError("  x" + long),
+		"summarizeFix":         summarizeFix("go test", "go test x"+long),
+	}
+	for name, got := range cases {
+		if !strings.HasSuffix(got, "...") {
+			t.Errorf("%s() = %q, expected a truncated value", name, got)
+		}
+		if !utf8.ValidString(got) {
+			t.Errorf("%s() = %q, a multi-byte rune was cut in half", name, got)
+		}
 	}
 }
 

@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/edouard-claude/snip/internal/utils"
 )
 
 // MaxLines is the maximum number of lines kept in the audit log.
@@ -257,13 +259,7 @@ func readLines(f *os.File) ([]string, error) {
 }
 
 func truncate(s string, max int) string {
-	if len(s) <= max {
-		return s
-	}
-	if max <= 3 {
-		return s[:max]
-	}
-	return s[:max-3] + "..."
+	return utils.Truncate(s, max)
 }
 
 func boolYesNo(b bool) string {

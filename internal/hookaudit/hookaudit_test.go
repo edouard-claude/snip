@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/edouard-claude/snip/internal/testutil"
 )
@@ -247,6 +248,16 @@ func TestTruncate(t *testing.T) {
 		if got != tt.want {
 			t.Errorf("truncate(%q, %d) = %q, want %q", tt.input, tt.max, got, tt.want)
 		}
+	}
+}
+
+func TestTruncateKeepsRunesWhole(t *testing.T) {
+	got := truncate("echo x"+strings.Repeat("é", 30), 24)
+	if !utf8.ValidString(got) {
+		t.Errorf("truncate() = %q, a multi-byte rune was cut in half", got)
+	}
+	if want := "echo x" + strings.Repeat("é", 15) + "..."; got != want {
+		t.Errorf("truncate() = %q, want %q", got, want)
 	}
 }
 

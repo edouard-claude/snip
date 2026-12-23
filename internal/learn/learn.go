@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/edouard-claude/snip/internal/config"
 	"github.com/edouard-claude/snip/internal/hook"
@@ -573,12 +574,14 @@ func detectPatterns(entries []commandEntry) []ErrorPattern {
 	return patterns
 }
 
-// truncateOutput truncates a string to maxLen characters, appending "..." if truncated.
+// truncateOutput keeps the first maxLen characters of s and appends "..." if it
+// is longer. It cuts on a rune boundary: a byte offset can land inside a
+// multi-byte rune and leave invalid UTF-8 in the output.
 func truncateOutput(s string, maxLen int) string {
-	if len(s) <= maxLen {
+	if utf8.RuneCountInString(s) <= maxLen {
 		return s
 	}
-	return s[:maxLen] + "..."
+	return string([]rune(s)[:maxLen]) + "..."
 }
 
 // aggregatePatterns groups error patterns by base command and merges similar ones.
@@ -669,10 +672,7 @@ func summarizeError(output string) string {
 		}
 		for _, indicator := range errorIndicators {
 			if strings.Contains(line, indicator) {
-				if len(line) > 80 {
-					return line[:80] + "..."
-				}
-				return line
+				return truncateOutput(line, 80)
 			}
 		}
 	}
@@ -681,10 +681,7 @@ func summarizeError(output string) string {
 	for _, line := range lines {
 		line = strings.TrimSpace(line)
 		if line != "" {
-			if len(line) > 80 {
-				return line[:80] + "..."
-			}
-			return line
+			return truncateOutput(line, 80)
 		}
 	}
 
@@ -697,10 +694,7 @@ func summarizeFix(errorCmd, fixCmd string) string {
 		return "retrying the same command"
 	}
 	// Show the fix command, truncated
-	if len(fixCmd) > 60 {
-		return fixCmd[:60] + "..."
-	}
-	return fixCmd
+	return truncateOutput(fixCmd, 60)
 }
 
 // generateRules writes a .claude/rules/cli-corrections.md file.

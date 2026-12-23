@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/edouard-claude/snip/internal/config"
 	"github.com/edouard-claude/snip/internal/tracking"
@@ -462,4 +463,43 @@ func captureGain(t *testing.T, tracker *tracking.Tracker, ecoCfg config.Economic
 		t.Fatalf("unexpected error: %v", runErr)
 	}
 	return buf.String()
+}
+
+// TestRunGainTruncationKeepsRunesWhole verifies that a command longer than the
+// Command column is cut on a rune boundary: slicing at a byte offset split a
+// multi-byte rune and printed invalid UTF-8.
+func TestRunGainTruncationKeepsRunesWhole(t *testing.T) {
+	longCmd := "echo x" + strings.Repeat("é", 100)
+
+	for _, args := range [][]string{{"--top", "1"}, {"--history", "1"}} {
+		t.Run(args[0], func(t *testing.T) {
+			tracker := newTestTracker(t)
+			_ = tracker.Track(longCmd, "snip "+longCmd, 5000, 100, 200)
+
+			old := os.Stdout
+			r, w, err := os.Pipe()
+			if err != nil {
+				t.Fatal(err)
+			}
+			os.Stdout = w
+
+			runErr := RunGain(tracker, config.EconomicsConfig{}, args)
+
+			_ = w.Close()
+			var buf bytes.Buffer
+			_, _ = io.Copy(&buf, r)
+			os.Stdout = old
+
+			if runErr != nil {
+				t.Fatalf("unexpected error: %v", runErr)
+			}
+			out := buf.String()
+			if !strings.Contains(out, "...") {
+				t.Fatalf("expected the long command to be truncated:\n%s", out)
+			}
+			if !utf8.ValidString(out) {
+				t.Errorf("output is not valid UTF-8, a multi-byte rune was cut in half:\n%q", out)
+			}
+		})
+	}
 }
