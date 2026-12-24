@@ -66,8 +66,8 @@ func initCodex(snipBin, home, filterDir string) error {
 	fmt.Println("      rewritten through snip. For older Codex releases use:")
 	fmt.Println("      snip init --agent codex --mode prompt")
 	if legacyAgentsMd != "" {
-		fmt.Printf("      legacy %s detected — remove with `snip init --agent codex --uninstall`\n", legacyAgentsMd)
-		fmt.Println("      or delete it manually if it has been edited or committed")
+		fmt.Printf("      legacy snip instructions in %s — remove that section by hand\n", legacyAgentsMd)
+		fmt.Println("      if no other agent uses it")
 	}
 
 	return nil
@@ -75,8 +75,7 @@ func initCodex(snipBin, home, filterDir string) error {
 
 // uninstallCodex removes only the snip entry from ~/.codex/hooks.json. It
 // leaves config.toml untouched so it cannot disable the user's other Codex
-// lifecycle hooks. It also removes a legacy AGENTS.md prompt file if it still
-// matches the snip template.
+// lifecycle hooks. AGENTS.md is shared with grok, so it is only reported.
 func uninstallCodex() error {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -88,8 +87,8 @@ func uninstallCodex() error {
 		return fmt.Errorf("unpatch codex hooks: %w", err)
 	}
 
-	// Best-effort cleanup of a legacy AGENTS.md. Skipped when the file is shared
-	// with another prompt-mode agent (grok), which the helper reports on.
+	// AGENTS.md is shared with another prompt-mode agent (grok), so the helper
+	// only reports on it.
 	removeLegacyPromptFile("codex")
 
 	fmt.Println("snip uninstalled (codex)")

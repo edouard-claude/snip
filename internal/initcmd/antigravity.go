@@ -19,7 +19,7 @@ func initAntigravity(snipBin, filterDir string) error {
 
 	// Migrate: remove old hook prompt if present
 	if _, err := os.Stat(filepath.Join(".", promptAgentFiles["antigravity"])); err == nil {
-		if err := removePromptAgent("antigravity"); err == nil {
+		if removed, _ := removePromptAgent("antigravity"); removed {
 			fmt.Printf("  migrated: removed old %s\n", promptAgentFiles["antigravity"])
 		}
 	}

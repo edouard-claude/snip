@@ -99,21 +99,21 @@ func uninstallCopilot() error {
 		return fmt.Errorf("remove copilot hook: %w", err)
 	}
 
-	// Best-effort cleanup of a legacy prompt-injection file, only when it still
-	// matches the snip template (don't touch a file the user has edited).
+	// Best-effort cleanup of legacy prompt-injection text; the rest of the
+	// file is left alone.
 	removeLegacyPromptFile("copilot")
 
 	fmt.Println("snip uninstalled (copilot)")
 	return nil
 }
 
-// removeLegacyPromptFile deletes the prompt-injection file for agent if it still
-// contains the snip template marker, then prunes any empty parent directories.
+// removeLegacyPromptFile takes snip's instructions out of the agent's file if it
+// still contains the snip template marker.
 //
 // Files shared by several agents (AGENTS.md, written identically by codex and
-// grok) are never deleted: snip cannot tell which agent wrote one, so removing
-// it would silently break the other agent's integration. The user is told to
-// remove it manually instead.
+// grok) are never touched: snip cannot tell which agent added the text, so
+// removing it would silently break the other agent's integration. The user is
+// told to remove it manually instead.
 func removeLegacyPromptFile(agent string) {
 	filename, ok := promptAgentFiles[agent]
 	if !ok {
@@ -128,15 +128,8 @@ func removeLegacyPromptFile(agent string) {
 		return
 	}
 	if promptFileShared(filename) {
-		fmt.Printf("  kept %s (shared with another agent) — delete it manually if unused\n", targetPath)
+		fmt.Printf("  kept %s (shared with another agent) — delete snip's section by hand if unused\n", targetPath)
 		return
 	}
-	if err := os.Remove(targetPath); err != nil {
-		return
-	}
-	for dir := filepath.Dir(targetPath); dir != "." && dir != string(filepath.Separator); dir = filepath.Dir(dir) {
-		if err := os.Remove(dir); err != nil {
-			break
-		}
-	}
+	_, _ = removePromptAgent(agent) // best-effort
 }

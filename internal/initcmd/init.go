@@ -242,7 +242,7 @@ func initCursor(snipBin, home, filterDir string) error {
 	return nil
 }
 
-// initPromptAgent creates a prompt-injection file for prompt-based agents.
+// initPromptAgent adds snip's instructions to the file a prompt-based agent reads.
 func initPromptAgent(agent, snipBin, filterDir string) error {
 	filename := promptAgentFiles[agent]
 	targetPath := filepath.Join(".", filename)
@@ -254,8 +254,7 @@ func initPromptAgent(agent, snipBin, filterDir string) error {
 		}
 	}
 
-	content := promptContent(snipBin)
-	if err := os.WriteFile(targetPath, []byte(content), 0644); err != nil {
+	if err := addSnipPrompt(targetPath, snipBin); err != nil {
 		return fmt.Errorf("write %s: %w", filename, err)
 	}
 
@@ -353,11 +352,9 @@ func uninstallCursor() error {
 	return nil
 }
 
-// uninstallPromptAgent removes the prompt-injection file for the given agent.
-// For agents with subdirectory paths, it also removes empty parent directories.
+// uninstallPromptAgent removes snip's instructions for the given agent.
 func uninstallPromptAgent(agent string) error {
-	err := removePromptAgent(agent)
-	if err != nil {
+	if _, err := removePromptAgent(agent); err != nil {
 		return err
 	}
 
@@ -365,15 +362,16 @@ func uninstallPromptAgent(agent string) error {
 	return nil
 }
 
-// removePromptAgent removes the prompt-injection file for the given agent.
-// For agents with subdirectory paths, it also removes empty parent directories.
-// Using uninstall prompt agent and migrate old hook prompt
-func removePromptAgent(agent string) error {
+// removePromptAgent takes snip's instructions out of the agent's file and
+// reports whether it found any. For agents with subdirectory paths, it also
+// removes parent directories that a deleted file leaves empty.
+func removePromptAgent(agent string) (bool, error) {
 	filename := promptAgentFiles[agent]
 	targetPath := filepath.Join(".", filename)
 
-	if err := os.Remove(targetPath); err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("remove %s: %w", filename, err)
+	removed, err := removeSnipPrompt(targetPath)
+	if err != nil || !removed {
+		return false, err
 	}
 
 	// Clean up empty parent directories (best-effort, stops at ".")
@@ -383,7 +381,7 @@ func removePromptAgent(agent string) error {
 		}
 	}
 
-	return nil
+	return true, nil
 }
 
 // patchClaudeSettings adds the snip hook to Claude Code settings.json.
