@@ -228,7 +228,7 @@ This writes `~/.grok/hooks/snip.json` with a `PreToolUse` hook matching the shel
 Prefer prompt injection instead? Grok Build reads `AGENTS.md` natively:
 
 ```bash
-snip init --agent grok --mode prompt   # creates AGENTS.md
+snip init --agent grok --mode prompt   # adds to AGENTS.md
 snip init --agent grok --uninstall     # remove the hook
 ```
 
@@ -267,7 +267,7 @@ This patches `~/.copilot/hooks/snip.json` with a native `preToolUse` hook that r
 Prefer prompt injection instead? Use the legacy project-scoped mode:
 
 ```bash
-snip init --agent copilot --mode prompt   # creates .github/copilot-instructions.md
+snip init --agent copilot --mode prompt   # adds to .github/copilot-instructions.md
 snip init --agent copilot --uninstall     # remove the hook
 ```
 
@@ -282,13 +282,15 @@ snip init --agent antigravity
 ### Gemini / Windsurf / Cline / Kilo Code
 
 ```bash
-snip init --agent gemini       # creates GEMINI.md
-snip init --agent windsurf     # creates .windsurfrules
-snip init --agent cline        # creates .clinerules
+snip init --agent gemini       # adds to GEMINI.md
+snip init --agent windsurf     # adds to .windsurfrules
+snip init --agent cline        # adds to .clinerules
 snip init --agent kilocode     # creates .kilocode/rules/snip-rules.md
 ```
 
 These agents use prompt injection: a markdown file instructs the LLM to prefix shell commands with snip. Project-scoped (created in the current directory).
+
+snip keeps its instructions between `<!-- snip:start -->` and `<!-- snip:end -->` and leaves the rest of the file alone. Run the same command with `--uninstall` to remove them; a file left empty is deleted.
 
 ### OpenCode
 
