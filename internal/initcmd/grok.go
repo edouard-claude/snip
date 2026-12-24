@@ -102,8 +102,8 @@ func uninstallGrok() error {
 		return fmt.Errorf("remove grok hook: %w", err)
 	}
 
-	// Best-effort cleanup of a prompt-injection file, only when it still
-	// matches the snip template (don't touch a file the user has edited).
+	// Best-effort cleanup of prompt-injection text; the rest of the file is
+	// left alone.
 	removeLegacyPromptFile("grok")
 
 	fmt.Println("snip uninstalled (grok)")

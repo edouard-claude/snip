@@ -85,3 +85,41 @@ func addSnipPrompt(path, snipBin string) error {
 	// WriteFile keeps the mode of an existing file and writes through a symlink.
 	return os.WriteFile(path, []byte(bom+text), 0o644)
 }
+
+// removeSnipPrompt takes snip's instructions out of the file at path, and
+// deletes a file that held nothing else. Text snip does not recognise stays.
+func removeSnipPrompt(path string) (bool, error) {
+	bom, text, err := readPromptFile(path)
+	if err != nil {
+		return false, err
+	}
+
+	removed := false
+	for loc := findSnipPrompt(text); loc != nil; loc = findSnipPrompt(text) {
+		before, after := text[:loc[0]], text[loc[1]:]
+		// At the end of the file, drop the blank line init put in front.
+		if after == "" {
+			for _, newline := range []string{"\r\n", "\n"} {
+				if rest, ok := strings.CutSuffix(before, newline); ok && strings.HasSuffix(rest, "\n") {
+					before = rest
+					break
+				}
+			}
+		}
+		text, removed = before+after, true
+	}
+	if !removed {
+		if strings.Contains(text, snipPromptMarker) {
+			fmt.Printf("  kept %s: snip's text there was changed, remove it by hand\n", path)
+		}
+		return false, nil
+	}
+
+	// A symlink is the user's own, so it is emptied rather than deleted.
+	if bom+text == "" {
+		if info, err := os.Lstat(path); err == nil && info.Mode().IsRegular() {
+			return true, os.Remove(path)
+		}
+	}
+	return true, os.WriteFile(path, []byte(bom+text), 0o644)
+}
