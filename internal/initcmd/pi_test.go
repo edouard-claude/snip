@@ -212,7 +212,7 @@ func TestIsSnipPiEntryRejectsForeign(t *testing.T) {
 			map[string]any{"type": "command", "command": "/opt/other/guard"},
 		},
 	}
-	if isSnipPiEntry(foreign) {
+	if _, removed := removeSnipHooks([]any{foreign}, piHookSubcommand, noHook); removed {
 		t.Error("foreign entry misdetected as snip")
 	}
 }
@@ -224,7 +224,7 @@ func TestIsSnipPiEntryAcceptsSnip(t *testing.T) {
 			map[string]any{"type": "command", "command": "/usr/local/bin/snip hook pi"},
 		},
 	}
-	if !isSnipPiEntry(snip) {
+	if _, removed := removeSnipHooks([]any{snip}, piHookSubcommand, noHook); !removed {
 		t.Error("snip entry not detected")
 	}
 }

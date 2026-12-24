@@ -11,6 +11,9 @@ import (
 	"github.com/edouard-claude/snip/internal/hook"
 )
 
+// antigravityHookSubcommand is the snip subsubcommand Antigravity invokes.
+const antigravityHookSubcommand = "hook antigravity"
+
 func initAntigravity(snipBin, filterDir string) error {
 	agyBase, err := config.AntigravityBaseDir()
 	if err != nil {
@@ -24,7 +27,7 @@ func initAntigravity(snipBin, filterDir string) error {
 		}
 	}
 
-	hookCommand := hook.QuoteBinFor(snipBin, runtime.GOOS, hook.ShellHost) + " hook antigravity"
+	hookCommand := hook.QuoteBinFor(snipBin, runtime.GOOS, hook.ShellHost) + " " + antigravityHookSubcommand
 	hooksPath := filepath.Join(agyBase, "config", "hooks.json")
 	if err := patchAntigravityHooks(hooksPath, hookCommand); err != nil {
 		return fmt.Errorf("patch settings: %w", err)
@@ -58,16 +61,6 @@ func patchAntigravityHooks(path, hookCommand string) error {
 		}
 	}
 
-	snipHookEntry := map[string]any{
-		"type":    "command",
-		"command": hookCommand,
-	}
-
-	snipMatcher := map[string]any{
-		"matcher": "run_command",
-		"hooks":   []any{snipHookEntry},
-	}
-
 	// Get or create snip-hooks section
 	snipHooks, _ := settings["snip-hooks"].(map[string]any)
 	if snipHooks == nil {
@@ -82,18 +75,7 @@ func patchAntigravityHooks(path, hookCommand string) error {
 		}
 	}
 
-	// Check if snip hook already exists (idempotent)
-	found := false
-	for i, entry := range preToolUse {
-		if isSnipHookEntry(entry, []string{hookIdentifier, hookIdentifierWindows}) {
-			preToolUse[i] = snipMatcher // Update in place
-			found = true
-			break
-		}
-	}
-	if !found {
-		preToolUse = append(preToolUse, snipMatcher)
-	}
+	preToolUse = setSnipHook(preToolUse, "run_command", hookCommand, antigravityHookSubcommand)
 
 	snipHooks["PreToolUse"] = preToolUse
 	settings["snip-hooks"] = snipHooks
@@ -138,11 +120,9 @@ func unpatchAntigravityHooks(path string) error {
 	}
 
 	// Remove snip entries
-	var filtered []any
-	for _, entry := range arr {
-		if !isSnipHookEntry(entry, []string{hookIdentifier, hookIdentifierWindows}) {
-			filtered = append(filtered, entry)
-		}
+	filtered, removed := removeSnipHooks(arr, antigravityHookSubcommand, noHook)
+	if !removed {
+		return nil
 	}
 
 	if len(filtered) == 0 {
