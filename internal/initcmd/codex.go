@@ -104,13 +104,6 @@ func patchCodexHooks(path, hookCommand string) error {
 		return err
 	}
 
-	snipMatcher := map[string]any{
-		"matcher": "Bash",
-		"hooks": []any{
-			map[string]any{"type": "command", "command": hookCommand},
-		},
-	}
-
 	hooks, _ := config["hooks"].(map[string]any)
 	if hooks == nil {
 		hooks = make(map[string]any)
@@ -123,17 +116,7 @@ func patchCodexHooks(path, hookCommand string) error {
 		}
 	}
 
-	found := false
-	for i, entry := range preToolUse {
-		if isSnipEntry(entry, codexHookSubcommand) {
-			preToolUse[i] = snipMatcher
-			found = true
-			break
-		}
-	}
-	if !found {
-		preToolUse = append(preToolUse, snipMatcher)
-	}
+	preToolUse = setSnipHook(preToolUse, "Bash", hookCommand, codexHookSubcommand)
 
 	hooks["PreToolUse"] = preToolUse
 	config["hooks"] = hooks
@@ -165,11 +148,10 @@ func unpatchCodexHooks(path string) error {
 		return nil
 	}
 
-	var filtered []any
-	for _, entry := range arr {
-		if !isSnipEntry(entry, codexHookSubcommand) {
-			filtered = append(filtered, entry)
-		}
+	// Remove snip entries
+	filtered, removed := removeSnipHooks(arr, codexHookSubcommand, noHook)
+	if !removed {
+		return nil
 	}
 
 	if len(filtered) == 0 {

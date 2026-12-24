@@ -406,16 +406,6 @@ func patchClaudeSettings(path, hookCommand string) error {
 		}
 	}
 
-	snipHookEntry := map[string]any{
-		"type":    "command",
-		"command": hookCommand,
-	}
-
-	snipMatcher := map[string]any{
-		"matcher": "Bash",
-		"hooks":   []any{snipHookEntry},
-	}
-
 	// Get or create hooks section
 	hooks, _ := settings["hooks"].(map[string]any)
 	if hooks == nil {
@@ -430,18 +420,7 @@ func patchClaudeSettings(path, hookCommand string) error {
 		}
 	}
 
-	// Check if snip hook already exists (idempotent)
-	found := false
-	for i, entry := range preToolUse {
-		if isSnipEntry(entry, claudeHookSubcommand) {
-			preToolUse[i] = snipMatcher // Update in place
-			found = true
-			break
-		}
-	}
-	if !found {
-		preToolUse = append(preToolUse, snipMatcher)
-	}
+	preToolUse = setSnipHook(preToolUse, "Bash", hookCommand, claudeHookSubcommand)
 
 	hooks["PreToolUse"] = preToolUse
 	settings["hooks"] = hooks
@@ -486,11 +465,9 @@ func unpatchClaudeSettings(path string) error {
 	}
 
 	// Remove snip entries
-	var filtered []any
-	for _, entry := range arr {
-		if !isSnipEntry(entry, claudeHookSubcommand) {
-			filtered = append(filtered, entry)
-		}
+	filtered, removed := removeSnipHooks(arr, claudeHookSubcommand, noHook)
+	if !removed {
+		return nil
 	}
 
 	if len(filtered) == 0 {
@@ -531,16 +508,6 @@ func patchCursorHooks(path, hookCommand string) error {
 		}
 	}
 
-	snipHookEntry := map[string]any{
-		"type":    "command",
-		"command": hookCommand,
-	}
-
-	snipMatcher := map[string]any{
-		"matcher": ".*",
-		"hooks":   []any{snipHookEntry},
-	}
-
 	// Get or create hooks section
 	hooks, _ := config["hooks"].(map[string]any)
 	if hooks == nil {
@@ -555,18 +522,7 @@ func patchCursorHooks(path, hookCommand string) error {
 		}
 	}
 
-	// Check if snip hook already exists (idempotent)
-	found := false
-	for i, entry := range beforeShell {
-		if isSnipEntry(entry, claudeHookSubcommand) {
-			beforeShell[i] = snipMatcher
-			found = true
-			break
-		}
-	}
-	if !found {
-		beforeShell = append(beforeShell, snipMatcher)
-	}
+	beforeShell = setSnipHook(beforeShell, ".*", hookCommand, claudeHookSubcommand)
 
 	hooks["beforeShellExecution"] = beforeShell
 	config["hooks"] = hooks
@@ -612,11 +568,9 @@ func unpatchCursorHooks(path string) error {
 	}
 
 	// Remove snip entries
-	var filtered []any
-	for _, entry := range arr {
-		if !isSnipEntry(entry, claudeHookSubcommand) {
-			filtered = append(filtered, entry)
-		}
+	filtered, removed := removeSnipHooks(arr, claudeHookSubcommand, noHook)
+	if !removed {
+		return nil
 	}
 
 	if len(filtered) == 0 {
