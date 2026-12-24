@@ -242,7 +242,7 @@ func initCursor(snipBin, home, filterDir string) error {
 	return nil
 }
 
-// initPromptAgent creates a prompt-injection file for prompt-based agents.
+// initPromptAgent adds snip's instructions to the file a prompt-based agent reads.
 func initPromptAgent(agent, snipBin, filterDir string) error {
 	filename := promptAgentFiles[agent]
 	targetPath := filepath.Join(".", filename)
@@ -254,8 +254,7 @@ func initPromptAgent(agent, snipBin, filterDir string) error {
 		}
 	}
 
-	content := promptContent(snipBin)
-	if err := os.WriteFile(targetPath, []byte(content), 0644); err != nil {
+	if err := addSnipPrompt(targetPath, snipBin); err != nil {
 		return fmt.Errorf("write %s: %w", filename, err)
 	}
 
