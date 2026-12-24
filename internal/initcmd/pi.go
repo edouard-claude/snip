@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 )
 
 // piHookSubcommand is the snip subsubcommand Pi invokes.
@@ -98,7 +97,7 @@ func patchPiSettings(path, hookCommand string) error {
 
 	found := false
 	for i, entry := range preToolUse {
-		if isSnipPiEntry(entry) {
+		if isSnipEntry(entry, piHookSubcommand) {
 			preToolUse[i] = snipMatcher
 			found = true
 			break
@@ -140,7 +139,7 @@ func unpatchPiSettings(path string) error {
 
 	var filtered []any
 	for _, entry := range arr {
-		if !isSnipPiEntry(entry) {
+		if !isSnipEntry(entry, piHookSubcommand) {
 			filtered = append(filtered, entry)
 		}
 	}
@@ -155,32 +154,4 @@ func unpatchPiSettings(path string) error {
 	}
 
 	return writeJSONMap(path, config, mode)
-}
-
-// isSnipPiEntry reports whether a Pi PreToolUse entry was installed by snip.
-// Detection looks for "snip hook pi" inside any nested hook command.
-func isSnipPiEntry(entry any) bool {
-	m, ok := entry.(map[string]any)
-	if !ok {
-		return false
-	}
-	hooksRaw, ok := m["hooks"]
-	if !ok {
-		return false
-	}
-	hooksArr, ok := hooksRaw.([]any)
-	if !ok {
-		return false
-	}
-	for _, h := range hooksArr {
-		hm, ok := h.(map[string]any)
-		if !ok {
-			continue
-		}
-		cmd, _ := hm["command"].(string)
-		if strings.Contains(cmd, piHookSubcommand) {
-			return true
-		}
-	}
-	return false
 }

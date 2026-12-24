@@ -11,10 +11,8 @@ import (
 )
 
 const (
-	// hookIdentifier is used to detect snip entries in settings/hooks JSON.
-	hookIdentifier = "snip hook"
-	// hookIdentifierWindows is used to detect snip entries in settings/hooks JSON for Windows.
-	hookIdentifierWindows = "snip.exe hook"
+	// claudeHookSubcommand is the snip subcommand Claude Code and Cursor invoke.
+	claudeHookSubcommand = "hook"
 	// legacyHookFile is the old bash hook script filename (for migration).
 	legacyHookFile = "snip-rewrite.sh"
 )
@@ -435,7 +433,7 @@ func patchClaudeSettings(path, hookCommand string) error {
 	// Check if snip hook already exists (idempotent)
 	found := false
 	for i, entry := range preToolUse {
-		if isSnipEntry(entry) {
+		if isSnipEntry(entry, claudeHookSubcommand) {
 			preToolUse[i] = snipMatcher // Update in place
 			found = true
 			break
@@ -490,7 +488,7 @@ func unpatchClaudeSettings(path string) error {
 	// Remove snip entries
 	var filtered []any
 	for _, entry := range arr {
-		if !isSnipEntry(entry) {
+		if !isSnipEntry(entry, claudeHookSubcommand) {
 			filtered = append(filtered, entry)
 		}
 	}
@@ -510,93 +508,6 @@ func unpatchClaudeSettings(path string) error {
 	}
 
 	return os.WriteFile(path, out, 0644)
-}
-
-// isSnipEntry checks if a hook array entry contains a snip hook.
-// Matches both the new "snip hook" command and the legacy "snip-rewrite.sh" path.
-// Detection relies on the "command" field inside hook entries, which is the only
-// format snip has ever written. If a third-party tool installed hooks using a
-// different field name, those entries would not be detected here.
-func isSnipEntry(entry any) bool {
-	m, ok := entry.(map[string]any)
-	if !ok {
-		return false
-	}
-	hooksRaw, ok := m["hooks"]
-	if !ok {
-		return false
-	}
-	hooksArr, ok := hooksRaw.([]any)
-	if !ok {
-		return false
-	}
-	for _, h := range hooksArr {
-		hm, ok := h.(map[string]any)
-		if !ok {
-			continue
-		}
-		cmd, _ := hm["command"].(string)
-		if strings.Contains(cmd, hookIdentifier) || strings.Contains(cmd, legacyHookFile) {
-			return true
-		}
-	}
-	return false
-}
-
-// isSnipCursorEntry checks if a Cursor beforeShellExecution entry is a snip hook.
-func isSnipCursorEntry(entry any) bool {
-	m, ok := entry.(map[string]any)
-	if !ok {
-		return false
-	}
-	hooksRaw, ok := m["hooks"]
-	if !ok {
-		return false
-	}
-	hooksArr, ok := hooksRaw.([]any)
-	if !ok {
-		return false
-	}
-	for _, h := range hooksArr {
-		hm, ok := h.(map[string]any)
-		if !ok {
-			continue
-		}
-		cmd, _ := hm["command"].(string)
-		if strings.Contains(cmd, hookIdentifier) {
-			return true
-		}
-	}
-	return false
-}
-
-func isSnipHookEntry(entry any, identifierArr []string) bool {
-	m, ok := entry.(map[string]any)
-	if !ok {
-		return false
-	}
-	hooksRaw, ok := m["hooks"]
-	if !ok {
-		return false
-	}
-	hooksArr, ok := hooksRaw.([]any)
-	if !ok {
-		return false
-	}
-	for _, h := range hooksArr {
-		hm, ok := h.(map[string]any)
-		if !ok {
-			continue
-		}
-		cmd, _ := hm["command"].(string)
-		cmd = strings.NewReplacer("\"", "", "'", "").Replace(cmd)
-		for _, v := range identifierArr {
-			if strings.Contains(cmd, v) {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 // patchCursorHooks adds the snip hook to Cursor's hooks.json.
@@ -647,7 +558,7 @@ func patchCursorHooks(path, hookCommand string) error {
 	// Check if snip hook already exists (idempotent)
 	found := false
 	for i, entry := range beforeShell {
-		if isSnipCursorEntry(entry) {
+		if isSnipEntry(entry, claudeHookSubcommand) {
 			beforeShell[i] = snipMatcher
 			found = true
 			break
@@ -703,7 +614,7 @@ func unpatchCursorHooks(path string) error {
 	// Remove snip entries
 	var filtered []any
 	for _, entry := range arr {
-		if !isSnipCursorEntry(entry) {
+		if !isSnipEntry(entry, claudeHookSubcommand) {
 			filtered = append(filtered, entry)
 		}
 	}

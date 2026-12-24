@@ -125,7 +125,7 @@ func patchCodexHooks(path, hookCommand string) error {
 
 	found := false
 	for i, entry := range preToolUse {
-		if isSnipCodexEntry(entry) {
+		if isSnipEntry(entry, codexHookSubcommand) {
 			preToolUse[i] = snipMatcher
 			found = true
 			break
@@ -167,7 +167,7 @@ func unpatchCodexHooks(path string) error {
 
 	var filtered []any
 	for _, entry := range arr {
-		if !isSnipCodexEntry(entry) {
+		if !isSnipEntry(entry, codexHookSubcommand) {
 			filtered = append(filtered, entry)
 		}
 	}
@@ -182,34 +182,6 @@ func unpatchCodexHooks(path string) error {
 	}
 
 	return writeJSONMap(path, config, mode)
-}
-
-// isSnipCodexEntry reports whether a Codex PreToolUse entry was installed by
-// snip. Detection looks for "snip hook codex" inside any nested hook command.
-func isSnipCodexEntry(entry any) bool {
-	m, ok := entry.(map[string]any)
-	if !ok {
-		return false
-	}
-	hooksRaw, ok := m["hooks"]
-	if !ok {
-		return false
-	}
-	hooksArr, ok := hooksRaw.([]any)
-	if !ok {
-		return false
-	}
-	for _, h := range hooksArr {
-		hm, ok := h.(map[string]any)
-		if !ok {
-			continue
-		}
-		cmd, _ := hm["command"].(string)
-		if strings.Contains(cmd, codexHookSubcommand) {
-			return true
-		}
-	}
-	return false
 }
 
 // errCodexHooksExplicitlyDisabled is returned when the user has disabled

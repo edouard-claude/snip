@@ -11,6 +11,9 @@ import (
 	"github.com/edouard-claude/snip/internal/hook"
 )
 
+// antigravityHookSubcommand is the snip subsubcommand Antigravity invokes.
+const antigravityHookSubcommand = "hook antigravity"
+
 func initAntigravity(snipBin, filterDir string) error {
 	agyBase, err := config.AntigravityBaseDir()
 	if err != nil {
@@ -24,7 +27,7 @@ func initAntigravity(snipBin, filterDir string) error {
 		}
 	}
 
-	hookCommand := hook.QuoteBinFor(snipBin, runtime.GOOS, hook.ShellHost) + " hook antigravity"
+	hookCommand := hook.QuoteBinFor(snipBin, runtime.GOOS, hook.ShellHost) + " " + antigravityHookSubcommand
 	hooksPath := filepath.Join(agyBase, "config", "hooks.json")
 	if err := patchAntigravityHooks(hooksPath, hookCommand); err != nil {
 		return fmt.Errorf("patch settings: %w", err)
@@ -85,7 +88,7 @@ func patchAntigravityHooks(path, hookCommand string) error {
 	// Check if snip hook already exists (idempotent)
 	found := false
 	for i, entry := range preToolUse {
-		if isSnipHookEntry(entry, []string{hookIdentifier, hookIdentifierWindows}) {
+		if isSnipEntry(entry, antigravityHookSubcommand) {
 			preToolUse[i] = snipMatcher // Update in place
 			found = true
 			break
@@ -140,7 +143,7 @@ func unpatchAntigravityHooks(path string) error {
 	// Remove snip entries
 	var filtered []any
 	for _, entry := range arr {
-		if !isSnipHookEntry(entry, []string{hookIdentifier, hookIdentifierWindows}) {
+		if !isSnipEntry(entry, antigravityHookSubcommand) {
 			filtered = append(filtered, entry)
 		}
 	}
